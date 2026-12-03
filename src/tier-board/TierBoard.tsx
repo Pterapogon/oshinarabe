@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react';
+import type { DragEvent, FormEvent } from 'react';
+import { addCard, emptyBoard, moveCard, tiers } from './board';
+import type { Lane } from './board';
+
+const cardFormat = 'application/x-oshinarabe-card';
+
+export function TierBoard() {
+  const [board, setBoard] = useState(emptyBoard);
+  const [label, setLabel] = useState('');
+  const [selected, setSelected] = useState<string>();
+  const [dragging, setDragging] = useState<string>();
+  const [notice, setNotice] = useState('');
+  const [images, setImages] = useState<Record<string, string>>({});
+  const imageUrls = useRef<string[]>([]);
+
+  useEffect(() => () => imageUrls.current.splice(0).forEach((url) => URL.revokeObjectURL(url)), []);
+
+  function addText(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = label.trim();
+    if (!name) return;
+    const id = crypto.randomUUID();
+    setBoard((current) => addCard(current, { id, label: name }));
+    setLabel('');
+    setNotice(`${name}を候補に追加しました。`);
+  }
+
+  function addImages(files: FileList | null) {
+    if (!files) return;
+    const cards = Array.from(files)
+      .filter((file) => /^image\/(png|jpeg|webp|gif|avif)$/.test(file.type))
+      .map((file) => {
+        const url = URL.createObjectURL(file);
+        imageUrls.current.push(url);
+        return { id: crypto.randomUUID(), label: file.name, url };
+      });
+    if (cards.length === 0) {
+      setNotice('PNG、JPEG、WebP、GIF、AVIFの画像を選んでください。');
+      return;
+    }
+    setImages((current) => ({ ...current, ...Object.fromEntries(cards.map(({ id, url }) => [id, url])) }));
+    setBoard((current) => cards.reduce(addCard, current));
+    setNotice(`画像を${cards.length}枚追加しました。`);
+  }
+
+  function move(id: string, lane: Lane, before?: string) {
+    const card = board.cards[id];
+    if (!card || !Object.hasOwn(board.cards, id) || id === before) return;
+
+    setBoard((current) => moveCard(current, id, lane, before));
+    setSelected(undefined);
+    setNotice(`${card.label}を${lane === 'pool' ? '候補' : lane + '段'}に移動しました。`);
+  }
+
+  function allowDrop(event: DragEvent) {
+    if (!event.dataTransfer.types.includes(cardFormat)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }
+
+  function drop(event: DragEvent, lane: Lane, before?: string) {
+    if (!event.dataTransfer.types.includes(cardFormat)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = event.dataTransfer.getData(cardFormat);
+    move(id, lane, before);
+    setDragging(undefined);
+  }
+
+  function renderLane(lane: Lane) {
+    const name = lane === 'pool' ? '候補' : lane;
+    const accessibleName = lane === 'pool' ? name : `${name}段`;
+    return (
+      <section
+        key={lane}
+        className="lane"
+        data-lane={lane}
+        aria-label={accessibleName}
+        onDragOver={allowDrop}
+        onDrop={(event) => drop(event, lane)}
+      >
+        <button
+          className="lane-label"
+          type="button"
+          aria-label={selected ? `${accessibleName}の末尾に移動` : accessibleName}
+          disabled={!selected}
+          onClick={() => selected && move(selected, lane)}
+        >
+          {name}
+        </button>
+        <div className="lane-cards">
+          {board.lanes[lane].map((id) => {
+            const card = board.cards[id];
+            return (
+              <button
+                type="button"
+                key={id}
+                className="card"
+                draggable
+                aria-pressed={selected === id}
+                data-dragging={dragging === id}
+                onClick={() => {
+                  if (selected && selected !== id) move(selected, lane, id);
+                  else setSelected(selected === id ? undefined : id);
+                }}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData(cardFormat, id);
+                  event.dataTransfer.effectAllowed = 'move';
+                  setDragging(id);
+                }}
+                onDragEnd={() => setDragging(undefined)}
+                onDrop={(event) => drop(event, lane, id)}
+              >
+                {images[id] ? <img src={images[id]} alt={card.label} draggable={false} /> : card.label}
+              </button>
+            );
+          })}
+          {board.lanes[lane].length === 0 && <span className="empty">{lane === 'pool' ? 'ここに候補が並びます' : 'カードをここへ'}</span>}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <main className="workspace" onKeyDown={(event) => event.key === 'Escape' && setSelected(undefined)}>
+      <header>
+        <h1>推し並べ</h1>
+        <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
+      </header>
+      <div className="tier-board">{tiers.map(renderLane)}</div>
+      <div className="pool">
+        <div className="controls">
+          <form onSubmit={addText}>
+            <label className="sr-only" htmlFor="card-label">カードの名前</label>
+            <input id="card-label" placeholder="カードの名前" value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} />
+            <button type="submit" disabled={!label.trim()}>追加</button>
+          </form>
+          <label className="image-picker">
+            <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple onChange={(event) => {
+              addImages(event.currentTarget.files);
+              event.currentTarget.value = '';
+            }} />
+            画像を追加
+          </label>
+        </div>
+        {renderLane('pool')}
+      </div>
+      <p className="sr-only" role="status">{notice}</p>
+    </main>
+  );
+}

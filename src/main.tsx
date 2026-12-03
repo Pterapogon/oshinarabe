@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { TierBoard } from './tier-board/TierBoard';
+import './style.css';
 
 const root = document.getElementById('root');
 
@@ -9,8 +11,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <main>
-      <h1>推し並べ</h1>
-    </main>
+    <TierBoard />
   </StrictMode>,
 );
