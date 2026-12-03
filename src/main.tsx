@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { LoginScreen } from './auth/LoginScreen';
 import { TierBoard } from './tier-board/TierBoard';
 import './style.css';
 
@@ -9,8 +10,10 @@ if (!root) {
   throw new Error('Root element is missing.');
 }
 
+const route = window.location.pathname.replace(/\/+$/, '');
+
 createRoot(root).render(
   <StrictMode>
-    <TierBoard />
+    {route === '/login' ? <LoginScreen /> : <TierBoard />}
   </StrictMode>,
 );
