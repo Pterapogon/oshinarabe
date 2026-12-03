@@ -80,3 +80,19 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
 .controls button:disabled { opacity: .62; }
 .image-picker { cursor: pointer; color: #265744; background: #edf0e7; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+
+.auth-screen { width: min(100% - 2rem, 28rem); margin: clamp(2rem, 12vh, 6rem) auto; }
+.auth-home { display: inline-block; margin-bottom: 1rem; font-weight: 750; }
+.auth-screen a { color: #265744; text-underline-offset: .2em; }
+.auth-panel { padding: clamp(1.25rem, 5vw, 2rem); background: #fffefa; border: 1px solid #d9d6cb; border-radius: 1rem; }
+.auth-panel h1 { font-size: 2rem; letter-spacing: -.035em; }
+.auth-panel form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.auth-panel label { display: grid; gap: .35rem; font-weight: 600; }
+.auth-panel input { width: 100%; min-height: 2.75rem; padding: .5rem .7rem; border: 1px solid #a9ad9e; border-radius: .5rem; background: #fffefa; color: #272821; }
+.auth-panel button { min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid #306b55; border-radius: .5rem; background: #306b55; color: white; }
+.auth-panel form p { margin: 0; color: #55564d; }
+.auth-panel form p:empty { margin-top: -1rem; }
+.auth-panel nav { display: flex; flex-wrap: wrap; gap: .75rem 1rem; margin-top: 1rem; }
+
+.workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.workspace-heading a { color: #265744; text-underline-offset: .2em; white-space: nowrap; }

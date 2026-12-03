@@ -125,7 +125,10 @@ export function TierBoard() {
   return (
     <main className="workspace" onKeyDown={(event) => event.key === 'Escape' && setSelected(undefined)}>
       <header>
-        <h1>推し並べ</h1>
+        <div className="workspace-heading">
+          <h1>推し並べ</h1>
+          <a href="/login">ログイン</a>
+        </div>
         <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
       </header>
       <div className="tier-board">{tiers.map(renderLane)}</div>
