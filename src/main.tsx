@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LoginScreen } from './auth/LoginScreen';
+import { PasswordResetScreen } from './auth/PasswordResetScreen';
 import { SignupScreen } from './auth/SignupScreen';
 import { TierBoard } from './tier-board/TierBoard';
 import './style.css';
@@ -14,6 +15,7 @@ if (!root) {
 const screens = new Map([
   ['/login', LoginScreen],
   ['/signup', SignupScreen],
+  ['/reset-password', PasswordResetScreen],
 ]);
 const route = window.location.pathname.replace(/\/+$/, '');
 const Screen = screens.get(route) ?? TierBoard;
