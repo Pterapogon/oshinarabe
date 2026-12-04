@@ -10,7 +10,6 @@ RUN npm ci
 COPY --chown=node:node index.html tsconfig.json vite.config.ts ./
 COPY --chown=node:node src/ ./src/
 COPY --chown=node:node server/ ./server/
-RUN mkdir /app/.data
 
 EXPOSE 5173
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]

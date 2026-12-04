@@ -4,25 +4,28 @@
 
 ## 環境構築
 
-### Dockerで起動
+Docker、Docker Compose v2、OpenSSLが必要です。リポジトリのルートで次を実行すると、MySQLの開発用パスワードとTLS証明書が生成されます。既存の `.env` を使う場合は、`MYSQL_PASSWORD` と `MYSQL_ROOT_PASSWORD` を設定してください。
 
-DockerとDocker Compose v2が必要です。リポジトリのルートで実行します。
+```sh
+sh scripts/mysql-dev-setup.sh
+```
+
+### Dockerで起動
 
 ```sh
 docker compose up --build
 ```
 
-ブラウザで [http://127.0.0.1:5173](http://127.0.0.1:5173) を開きます。使用中のポートと重なる場合は、`OSHINARABE_PORT=5174 docker compose up --build` でポートを変更できます。
-
-終了するには `Ctrl+C` を押してから `docker compose down` を実行します。SQLiteのデータは名前付きボリューム `oshinarabe-data` に保持されます。
+ブラウザで [http://127.0.0.1:5173](http://127.0.0.1:5173) を開きます。ポートを変更する場合は `OSHINARABE_PORT` を指定します。終了には `Ctrl+C` と `docker compose down` を使います。MySQLのデータは名前付きボリューム `mysql-data` に保持されます。
 
 ### Node.jsで起動
 
-Node.js 22.13以降の22系、またはNode.js 24以降とnpmが必要です。リポジトリのルートで実行します。
+Node.js 22.12以降の22系、またはNode.js 24以降とnpmが必要です。MySQLだけをDockerで起動し、アプリは手元のNode.jsで実行します。
 
 ```sh
+docker compose up -d --wait db
 npm ci
 npm run dev
 ```
 
-ターミナルに表示されたURLをブラウザで開きます。SQLiteのデータファイルは初回起動時に `.data/oshinarabe.sqlite` に作成されます。
+ターミナルに表示されたURLをブラウザで開きます。アプリは既定で `127.0.0.1:3307` のMySQLに接続します。MySQLの公開ポートが使用中なら、`.env` で `MYSQL_PORT` を変更します。
