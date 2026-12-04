@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
+import { useSession } from '../auth/useSession';
 import { addCard, emptyBoard, moveCard, tiers } from './board';
 import type { Lane } from './board';
 
 const cardFormat = 'application/x-oshinarabe-card';
 
 export function TierBoard() {
+  const { authenticated, logout } = useSession();
   const [board, setBoard] = useState(emptyBoard);
   const [label, setLabel] = useState('');
   const [selected, setSelected] = useState<string>();
@@ -127,7 +129,11 @@ export function TierBoard() {
       <header>
         <div className="workspace-heading">
           <h1>推し並べ</h1>
-          <a href="/login">ログイン</a>
+          {authenticated ? (
+            <button type="button" onClick={() => {
+              void logout().catch(() => setNotice('ログアウトできませんでした。'));
+            }}>ログアウト</button>
+          ) : <a href="/login">ログイン</a>}
         </div>
         <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
       </header>

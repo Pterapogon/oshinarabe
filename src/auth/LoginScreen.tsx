@@ -3,9 +3,10 @@ import { AuthScreen, EmailField, PasswordField } from './AuthScreen';
 export function LoginScreen() {
   return (
     <AuthScreen
+      endpoint="/api/login"
       title="ログイン"
       action="ログイン"
-      unavailableMessage="現在、ログイン機能は利用できません。"
+      unavailableMessage="ログインできませんでした。時間をおいてお試しください。"
       links={
         <>
           <a href="/signup">新規登録</a>

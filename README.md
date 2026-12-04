@@ -16,11 +16,11 @@ docker compose up --build
 
 ### Node.jsで起動
 
-Node.js 22.12 以降の 22 系、または Node.js 24 以降と npm が必要です。
+Node.js 22.13 以降の 22 系、または Node.js 24 以降と npm が必要です。
 
 ```sh
 npm ci
 npm run dev
 ```
 
-ターミナルに表示されたURLをブラウザで開きます。
+ターミナルに表示されたURLをブラウザで開きます。SQLiteのデータファイルは初回起動時に作成されます。Dockerでは名前付きボリュームに保存されます。
