@@ -1,12 +1,15 @@
 import type { Connect, Plugin } from 'vite';
-import { accountRoutes, createAccountSchema } from './accounts';
+import { createAccountService } from './accounts/application';
+import { createAccountSecrets } from './accounts/crypto';
+import { accountRoutes } from './accounts/http';
+import { createAccountSchema, mysqlAccounts } from './accounts/mysql';
 import { openDatabase } from './database';
 import { RequestError, respond } from './http';
 
 export function accountApi(env: Record<string, string>): Plugin {
   function install(server: { middlewares: Connect.Server; httpServer: { once: (event: 'close', listener: () => void) => unknown } | null }) {
     const db = openDatabase(env);
-    const accounts = accountRoutes(db);
+    const accounts = accountRoutes(createAccountService(mysqlAccounts(db), createAccountSecrets()));
     let schema: Promise<void> | undefined;
     server.httpServer?.once('close', () => { void db.end(); });
 
