@@ -96,3 +96,14 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
 
 .workspace-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .workspace-heading a { color: #265744; text-underline-offset: .2em; white-space: nowrap; }
+
+.saved-boards { margin-top: 1rem; padding: 1rem; border: 1px solid #d9d6cb; border-radius: 1rem; background: #fffefa; }
+.saved-boards h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+.saved-boards form { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.saved-boards label { display: grid; gap: .25rem; flex: 1 1 13rem; }
+.saved-boards input, .saved-boards button { min-height: 2.5rem; padding: .4rem .65rem; border: 1px solid #a9ad9e; border-radius: .5rem; background: #fffefa; color: #272821; }
+.saved-boards button:disabled { opacity: .55; }
+.saved-boards ul { display: grid; gap: .5rem; padding: 0; list-style: none; }
+.saved-boards li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; }
+.saved-boards li span { overflow-wrap: anywhere; }
+.saved-boards [role="status"]:empty { display: none; }

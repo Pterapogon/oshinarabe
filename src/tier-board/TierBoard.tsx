@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
 import { useSession } from '../auth/useSession';
 import { addCard, emptyBoard, moveCard, tiers } from './board';
-import type { Lane } from './board';
+import type { Board, Lane } from './board';
+import { SavedBoards } from './SavedBoards';
 
 const cardFormat = 'application/x-oshinarabe-card';
 
@@ -17,6 +18,14 @@ export function TierBoard() {
   const imageUrls = useRef<string[]>([]);
 
   useEffect(() => () => imageUrls.current.splice(0).forEach((url) => URL.revokeObjectURL(url)), []);
+
+  function replaceBoard(next: Board) {
+    imageUrls.current.splice(0).forEach((url) => URL.revokeObjectURL(url));
+    setImages({});
+    setSelected(undefined);
+    setDragging(undefined);
+    setBoard(next);
+  }
 
   function addText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -155,6 +164,7 @@ export function TierBoard() {
         </div>
         {renderLane('pool')}
       </div>
+      {authenticated && <SavedBoards board={board} images={images} replaceBoard={replaceBoard} />}
       <p className="sr-only" role="status">{notice}</p>
     </main>
   );
