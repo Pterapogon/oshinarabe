@@ -7,14 +7,40 @@ interface AuthScreenProps {
   unavailableMessage: string;
   children: ReactNode;
   links?: ReactNode;
+  endpoint?: '/api/login' | '/api/signup';
 }
 
-export function AuthScreen({ title, action, unavailableMessage, children, links }: AuthScreenProps) {
+export function AuthScreen({ title, action, unavailableMessage, children, links, endpoint }: AuthScreenProps) {
   const [notice, setNotice] = useState('');
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setNotice(unavailableMessage);
+    if (!endpoint) {
+      setNotice(unavailableMessage);
+      return;
+    }
+    const fields = new FormData(event.currentTarget);
+    setPending(true);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fields.get('email'), password: fields.get('password') }),
+      });
+      if (response.ok) {
+        window.location.assign('/');
+        return;
+      }
+      setNotice(response.status === 401 ? 'メールアドレスまたはパスワードが正しくありません。'
+        : response.status === 400 ? 'メールアドレスと8〜128文字のパスワードを入力してください。'
+        : unavailableMessage);
+    } catch {
+      setNotice(unavailableMessage);
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -22,9 +48,9 @@ export function AuthScreen({ title, action, unavailableMessage, children, links 
       <a className="auth-home" href="/">推し並べ</a>
       <section className="auth-panel">
         <h1>{title}</h1>
-        <form onSubmit={submit} onInput={() => setNotice('')}>
+        <form method="post" onSubmit={submit} onInput={() => setNotice('')}>
           {children}
-          <button type="submit">{action}</button>
+          <button type="submit" disabled={pending}>{action}</button>
           <p role="status">{notice}</p>
         </form>
         {links && <nav aria-label="アカウント">{links}</nav>}
@@ -37,7 +63,7 @@ export function EmailField() {
   return (
     <label>
       メールアドレス
-      <input type="email" autoComplete="email" required />
+      <input name="email" type="email" maxLength={254} autoComplete="email" required />
     </label>
   );
 }
@@ -46,7 +72,7 @@ export function PasswordField({ autoComplete }: { autoComplete: 'current-passwor
   return (
     <label>
       パスワード
-      <input type="password" autoComplete={autoComplete} required />
+      <input name="password" type="password" minLength={8} maxLength={128} autoComplete={autoComplete} required />
     </label>
   );
 }

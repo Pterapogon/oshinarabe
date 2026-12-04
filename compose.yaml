@@ -4,7 +4,12 @@ services:
     ports:
       - "127.0.0.1:${OSHINARABE_PORT:-5173}:5173"
     volumes:
+      - oshinarabe-data:/app/.data
+      - ./server:/app/server:ro
       - ./src:/app/src:ro
       - ./index.html:/app/index.html:ro
       - ./tsconfig.json:/app/tsconfig.json:ro
       - ./vite.config.ts:/app/vite.config.ts:ro
+
+volumes:
+  oshinarabe-data:
