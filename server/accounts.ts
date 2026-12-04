@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { DatabaseSync } from 'node:sqlite';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { readJson, RequestError, respond } from './http';
 
 function deriveKey(password: string, salt: string) {
@@ -31,41 +31,60 @@ function setCookie(request: IncomingMessage, response: ServerResponse, token: st
   response.setHeader('Set-Cookie', `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${token ? sessionSeconds : 0}${secure ? '; Secure' : ''}`);
 }
 
-export function accountRoutes(db: DatabaseSync) {
-  db.exec(`
+export async function createAccountSchema(db: Pool) {
+  await db.query(`
     CREATE TABLE IF NOT EXISTS accounts (
-      id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, salt TEXT NOT NULL, password_hash TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES accounts(id), expires_at INTEGER NOT NULL
-    );
+      id VARCHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+      email VARCHAR(254) COLLATE utf8mb4_bin UNIQUE NOT NULL,
+      salt CHAR(32) CHARACTER SET ascii NOT NULL,
+      password_hash CHAR(128) CHARACTER SET ascii NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+      account_id VARCHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+      expires_at BIGINT NOT NULL,
+      INDEX (expires_at),
+      FOREIGN KEY (account_id) REFERENCES accounts(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+}
 
-  const findAccount = db.prepare('SELECT id, salt, password_hash FROM accounts WHERE email = ?');
-  const insertAccount = db.prepare('INSERT OR IGNORE INTO accounts VALUES (?, ?, ?, ?)');
-  const insertSession = db.prepare('INSERT INTO sessions VALUES (?, ?, ?)');
-  const deleteSession = db.prepare('DELETE FROM sessions WHERE token_hash = ?');
-  const deleteExpired = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
-  const findSession = db.prepare('SELECT account_id FROM sessions WHERE token_hash = ? AND expires_at > ?');
+interface AccountRow extends RowDataPacket {
+  id: string;
+  salt: string;
+  password_hash: string;
+}
+
+interface SessionRow extends RowDataPacket {
+  account_id: string;
+}
+
+export function accountRoutes(db: Pool) {
   const dummySalt = randomBytes(16).toString('hex');
   let hashesInProgress = 0;
 
-  function accountId(request: IncomingMessage) {
+  async function accountId(request: IncomingMessage) {
     const token = sessionToken(request);
     if (!/^[a-f0-9]{64}$/.test(token)) return undefined;
-    return findSession.get(digest(token), Date.now())?.account_id as string | undefined;
+    const [sessions] = await db.execute<SessionRow[]>(
+      'SELECT account_id FROM sessions WHERE token_hash = ? AND expires_at > ?',
+      [digest(token), Date.now()],
+    );
+    return sessions[0]?.account_id;
   }
 
   async function handle(request: IncomingMessage, response: ServerResponse, path: string) {
     if (request.method === 'GET' && path === '/api/session') {
-      respond(response, 200, { authenticated: Boolean(accountId(request)) });
+      respond(response, 200, { authenticated: Boolean(await accountId(request)) });
       return;
     }
 
     if (request.method !== 'POST') throw new RequestError(404);
     if (path === '/api/logout') {
       await readJson(request);
-      deleteSession.run(digest(sessionToken(request)));
+      await db.execute('DELETE FROM sessions WHERE token_hash = ?', [digest(sessionToken(request))]);
       setCookie(request, response, '');
       respond(response, 200, { authenticated: false });
       return;
@@ -83,7 +102,8 @@ export function accountRoutes(db: DatabaseSync) {
     }
     if (hashesInProgress >= 4) throw new RequestError(429);
 
-    const account = findAccount.get(email) as { id: string; salt: string; password_hash: string } | undefined;
+    const [rows] = await db.execute<AccountRow[]>('SELECT id, salt, password_hash FROM accounts WHERE email = ?', [email]);
+    const account = rows[0];
     const salt = signup ? randomBytes(16).toString('hex') : account?.salt ?? dummySalt;
     hashesInProgress++;
     let hash: Buffer;
@@ -95,15 +115,21 @@ export function accountRoutes(db: DatabaseSync) {
 
     const id = signup ? randomUUID() : account?.id;
     if (signup) {
-      if (insertAccount.run(id!, email, salt, hash.toString('hex')).changes !== 1) throw new RequestError(409);
+      const [result] = await db.execute<ResultSetHeader>(
+        'INSERT IGNORE INTO accounts (id, email, salt, password_hash) VALUES (?, ?, ?, ?)',
+        [id, email, salt, hash.toString('hex')],
+      );
+      if (result.affectedRows !== 1) throw new RequestError(409);
     } else if (!account || !timingSafeEqual(hash, Buffer.from(account.password_hash, 'hex'))) {
       throw new RequestError(401);
     }
 
     const token = randomBytes(32).toString('hex');
-    deleteExpired.run(Date.now());
-    deleteSession.run(digest(sessionToken(request)));
-    insertSession.run(digest(token), id!, Date.now() + sessionSeconds * 1000);
+    await db.execute('DELETE FROM sessions WHERE expires_at <= ?', [Date.now()]);
+    await db.execute('DELETE FROM sessions WHERE token_hash = ?', [digest(sessionToken(request))]);
+    await db.execute('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)', [
+      digest(token), id, Date.now() + sessionSeconds * 1000,
+    ]);
     setCookie(request, response, token);
     respond(response, 200, { authenticated: true });
   }
