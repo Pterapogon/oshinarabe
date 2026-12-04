@@ -1,33 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { emptyBoard, savedBoardLimit } from './board';
+import { boardTitleLimit, emptyBoard, savedBoardLimit } from './board';
 import type { Board } from './board';
 
-interface Summary {
-  id: string;
-  title: string;
-}
+import { requestSavedBoards } from './savedBoardsApi';
+import type { Summary } from './savedBoardsApi';
 
 interface SavedBoardsProps {
   board: Board;
   images: Record<string, string>;
   replaceBoard: (board: Board) => void;
-}
-
-async function request<T>(path: string, options?: { method: string; body: unknown }, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/boards' + path, {
-    signal,
-    ...options && {
-      method: options.method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(options.body),
-    },
-  });
-
-  if (response.status === 409) throw new Error('保存できる表は10件までです。保存済みの表を削除すると枠が空きます。');
-  if (response.status === 401) throw new Error('ログインし直してください。');
-  if (!response.ok) throw new Error('操作を完了できませんでした。もう一度お試しください。');
-  return response.json() as Promise<T>;
 }
 
 export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
@@ -41,7 +23,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void request<{ boards: Summary[] }>('', undefined, controller.signal)
+    void requestSavedBoards<{ boards: Summary[] }>('', undefined, controller.signal)
       .then((data) => setBoards(data.boards))
       .catch(() => {
         if (!controller.signal.aborted) setNotice('保存済みの表を読み込めませんでした。');
@@ -72,7 +54,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
       const cards = Object.fromEntries(Object.entries(board.cards).map(([id, card]) => [
         id, images[id] ? { id, label: '画像カード' } : card,
       ]));
-      const data = await request<Summary & { boards: Summary[] }>(current ? '/' + current : '', {
+      const data = await requestSavedBoards<Summary & { boards: Summary[] }>(current ? '/' + current : '', {
         method: current ? 'PUT' : 'POST',
         body: { title, board: { cards, lanes: board.lanes } },
       });
@@ -88,7 +70,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
   function open(id: string) {
     if (!canReplace()) return;
     void run(async () => {
-      const data = await request<Summary & { board: Board }>('/' + id);
+      const data = await requestSavedBoards<Summary & { board: Board }>('/' + id);
       replaceBoard(data.board);
       setCurrent(data.id);
       setTitle(data.title);
@@ -111,7 +93,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
   function remove(item: Summary) {
     if (!window.confirm(`「${item.title}」を削除しますか？`)) return;
     void run(async () => {
-      const data = await request<{ boards: Summary[] }>('/' + item.id, { method: 'DELETE', body: {} });
+      const data = await requestSavedBoards<{ boards: Summary[] }>('/' + item.id, { method: 'DELETE', body: {} });
       setBoards(data.boards);
       if (current === item.id) setCurrent(undefined);
       setNotice('保存済みの表を削除しました。');
@@ -124,7 +106,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
       <form onSubmit={save}>
         <label>
           表の名前
-          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required disabled={busy} />
+          <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={boardTitleLimit} required disabled={busy} />
         </label>
         <button type="submit" disabled={busy || !title.trim() || (!current && boards.length >= savedBoardLimit)}>
           {current ? '上書き保存' : '新規保存'}

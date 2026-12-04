@@ -68,3 +68,11 @@ export function readBoard(input: unknown): Board | undefined {
 }
 
 export const savedBoardLimit = 10;
+
+export const boardTitleLimit = 80;
+
+export function readBoardTitle(input: unknown): string | undefined {
+  if (typeof input !== 'string') return;
+  const title = input.trim();
+  return title.length > 0 && title.length <= boardTitleLimit ? title : undefined;
+}

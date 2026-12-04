@@ -1,14 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import type { Connect, Plugin } from 'vite';
-import { accountRoutes, createAccountSchema } from './accounts';
+import { createAccountService } from './accounts/application';
+import { createAccountSecrets } from './accounts/crypto';
+import { accountRoutes } from './accounts/http';
+import { createAccountSchema, mysqlAccounts } from './accounts/mysql';
+import { createSavedBoardService } from './boards/application';
+import { savedBoardRoutes } from './boards/http';
+import { createSavedBoardSchema, mysqlSavedBoards } from './boards/mysql';
 import { openDatabase } from './database';
 import { RequestError, respond } from './http';
-import { createSavedBoardSchema, savedBoardRoutes } from './savedBoards';
 
 export function accountApi(env: Record<string, string>): Plugin {
   function install(server: { middlewares: Connect.Server; httpServer: { once: (event: 'close', listener: () => void) => unknown } | null }) {
     const db = openDatabase(env);
-    const accounts = accountRoutes(db);
-    const boards = savedBoardRoutes(db);
+    const accounts = accountRoutes(createAccountService(mysqlAccounts(db), createAccountSecrets()));
+    const boards = savedBoardRoutes(createSavedBoardService(mysqlSavedBoards(db), randomUUID));
     let schema: Promise<void> | undefined;
     server.httpServer?.once('close', () => { void db.end(); });
 
