@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createPool } from 'mysql2/promise';
 
 export function openDatabase(env: Record<string, string>) {
@@ -9,6 +10,11 @@ export function openDatabase(env: Record<string, string>) {
     user: env.MYSQL_USER || 'oshinarabe',
     password: env.MYSQL_PASSWORD,
     database: env.MYSQL_DATABASE || 'oshinarabe',
+    ssl: {
+      ca: readFileSync(env.MYSQL_TLS_CA_FILE || '.mysql-tls/server-cert.pem', 'utf8'),
+      rejectUnauthorized: true,
+      verifyIdentity: true,
+    },
     connectionLimit: 10,
     charset: 'utf8mb4',
   });

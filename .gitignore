@@ -6,3 +6,5 @@ dist/
 
 .data/
 *.sqlite*
+.mysql-tls/
+.mysql-tls.*/
