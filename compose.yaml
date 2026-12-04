@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:${OSHINARABE_PORT:-5173}:5173"
     environment:
       MYSQL_HOST: db
+      MYSQL_TLS_CA_FILE: /run/mysql/server-cert.pem
       MYSQL_PORT: 3306
       MYSQL_DATABASE: oshinarabe
       MYSQL_USER: oshinarabe
@@ -13,6 +14,7 @@ services:
       db:
         condition: service_healthy
     volumes:
+      - ./.mysql-tls/server-cert.pem:/run/mysql/server-cert.pem:ro
       - ./server:/app/server:ro
       - ./src:/app/src:ro
       - ./index.html:/app/index.html:ro
@@ -21,6 +23,10 @@ services:
 
   db:
     image: mysql:8.4
+    command:
+      - --ssl-cert=/run/mysql/server-cert.pem
+      - --ssl-key=/run/mysql/server-key.pem
+      - --require-secure-transport=ON
     ports:
       - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
     environment:
@@ -35,6 +41,8 @@ services:
       retries: 25
       start_period: 10s
     volumes:
+      - ./.mysql-tls/server-cert.pem:/run/mysql/server-cert.pem:ro
+      - ./.mysql-tls/server-key.pem:/run/mysql/server-key.pem:ro
       - mysql-data:/var/lib/mysql
 
 volumes:

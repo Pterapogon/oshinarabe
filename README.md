@@ -4,14 +4,10 @@
 
 ## 環境構築
 
-DockerとDocker Compose v2が必要です。OpenSSLを使い、リポジトリのルートで初回だけ次のコマンドを実行して `.env` にMySQLのパスワードを作成します。既存の `.env` があれば、そのファイルへ `MYSQL_PASSWORD` と `MYSQL_ROOT_PASSWORD` を設定します。
+Docker、Docker Compose v2、OpenSSLが必要です。リポジトリのルートで次を実行すると、MySQLの開発用パスワードとTLS証明書が生成されます。既存の `.env` を使う場合は、`MYSQL_PASSWORD` と `MYSQL_ROOT_PASSWORD` を設定してください。
 
 ```sh
-(
-  umask 077
-  set -C
-  printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -hex 24)" > .env
-)
+sh scripts/mysql-dev-setup.sh
 ```
 
 ### Dockerで起動
