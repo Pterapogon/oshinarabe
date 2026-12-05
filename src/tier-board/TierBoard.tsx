@@ -128,7 +128,7 @@ export function TierBoard() {
     <main className="workspace" onKeyDown={(event) => event.key === 'Escape' && setSelected(undefined)}>
       <header>
         <div className="workspace-heading">
-          <h1>推し並べ</h1>
+          <h1>oshinarabe</h1>
           {authenticated ? (
             <button type="button" onClick={() => {
               void logout().catch(() => setNotice('ログアウトできませんでした。'));
@@ -137,23 +137,26 @@ export function TierBoard() {
         </div>
         <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
       </header>
-      <div className="tier-board">{tiers.map(renderLane)}</div>
-      <div className="pool">
-        <div className="controls">
-          <form onSubmit={addText}>
-            <label className="sr-only" htmlFor="card-label">カードの名前</label>
-            <input id="card-label" placeholder="カードの名前" value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} />
-            <button type="submit" disabled={!label.trim()}>追加</button>
-          </form>
-          <label className="image-picker">
-            <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple onChange={(event) => {
-              addImages(event.currentTarget.files);
-              event.currentTarget.value = '';
-            }} />
-            画像を追加
-          </label>
-        </div>
-        {renderLane('pool')}
+      <div className="editor-layout">
+        <aside className="pool" aria-labelledby="pool-heading">
+          <h2 id="pool-heading">候補カード</h2>
+          <div className="controls">
+            <form onSubmit={addText}>
+              <label className="sr-only" htmlFor="card-label">カードの名前</label>
+              <input id="card-label" placeholder="カードの名前" value={label} maxLength={80} onChange={(event) => setLabel(event.target.value)} />
+              <button type="submit" disabled={!label.trim()}>追加</button>
+            </form>
+            <label className="image-picker">
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple onChange={(event) => {
+                addImages(event.currentTarget.files);
+                event.currentTarget.value = '';
+              }} />
+              画像を追加
+            </label>
+          </div>
+          {renderLane('pool')}
+        </aside>
+        <div className="tier-board" role="region" aria-label="ティア表">{tiers.map(renderLane)}</div>
       </div>
       <p className="sr-only" role="status">{notice}</p>
     </main>
