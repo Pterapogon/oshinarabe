@@ -4,6 +4,7 @@ import type { Board } from './board';
 const width = 1120;
 const margin = 32;
 const headingHeight = 104;
+const footerHeight = 48;
 const rankWidth = 140;
 const cardWidth = 122;
 const cardHeight = 100;
@@ -63,7 +64,7 @@ async function loadImage(url: string) {
 export async function exportBoardPng(board: Board, images: Readonly<Record<string, string>>): Promise<File> {
   const ranks = boardRanks(board);
   const heights = ranks.map((rank) => Math.max(1, Math.ceil(board.lanes[rank].length / columns)) * (cardHeight + gap) + gap);
-  const height = headingHeight + heights.reduce((total, row) => total + row + gap, 0) + margin;
+  const height = headingHeight + heights.reduce((total, row) => total + row + gap, 0) + footerHeight;
   if (height > 8000) throw new Error('表が大きすぎて、1枚の画像にできません。段やカードを減らしてください。');
 
   const canvas = document.createElement('canvas');
@@ -117,6 +118,11 @@ export async function exportBoardPng(board: Board, images: Readonly<Record<strin
     });
     y += rowHeight + gap;
   });
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#55564d';
+  ctx.font = '600 20px system-ui, sans-serif';
+  ctx.fillText('oshinarabe.jp', width - margin, height - footerHeight / 2);
 
   const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!png) throw new Error('画像を作成できませんでした。');
