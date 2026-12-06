@@ -30,23 +30,19 @@ npm run dev
 
 ターミナルに表示されたURLをブラウザで開きます。アプリは既定で `127.0.0.1:3307` のMySQLに接続します。MySQLの公開ポートが使用中なら、`.env` で `MYSQL_PORT` を変更します。
 
-### 手元で https://oshinarabe.jp を使う
+### DockerでHTTPS起動
 
-通常のMySQLセットアップに加え、`mkcert` が必要です。PCの `hosts` ファイルに次の１行を追加します。macOSとLinuxでは `/etc/hosts`、Windowsでは `C:\Windows\System32\drivers\etc\hosts` を管理者権限で編集します。
-
-```text
-127.0.0.1 oshinarabe.jp
-```
-
-リポジトリのルートで、ローカル証明書を作成します。通常のDocker起動がすでに動いている場合は、先に `docker compose down` で停止します。
+`mkcert` を使って開発用の証明書を作ります。通常のDocker起動が動いている場合は、先に `docker compose down` で停止します。
 
 ```sh
 mkcert -install
 mkdir -p .web-tls
 chmod 700 .web-tls
-mkcert -cert-file .web-tls/cert.pem -key-file .web-tls/key.pem oshinarabe.jp
-chmod 644 .web-tls/key.pem
-OSHINARABE_PORT=443 docker compose -f compose.yaml -f compose.https.yaml up --build
+mkcert -cert-file .web-tls/oshinarabe.localhost.pem -key-file .web-tls/oshinarabe.localhost-key.pem oshinarabe.localhost
+chmod 644 .web-tls/oshinarabe.localhost-key.pem
+OSHINARABE_PORT=5443 docker compose -f compose.yaml -f compose.https.yaml up --build
 ```
 
-ブラウザで [https://oshinarabe.jp](https://oshinarabe.jp) を開きます。PCのポート443が空いている必要があります。終了するには `Ctrl+C` を押してから `docker compose -f compose.yaml -f compose.https.yaml down` を実行します。公開サイトへアクセスする必要がある場合は `hosts` に追加した行を外します。
+ブラウザで [https://oshinarabe.localhost:5443](https://oshinarabe.localhost:5443) を開きます。ポート5443が使用中なら、`OSHINARABE_PORT` とURLのポートを揃えて変更します。
+
+以前の手順で `hosts` に `127.0.0.1 oshinarabe.jp` を追加していた場合は、その行を削除できます。終了するには `Ctrl+C` を押してから `docker compose -f compose.yaml -f compose.https.yaml down` を実行します。
