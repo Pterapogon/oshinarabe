@@ -5,6 +5,7 @@ import { addCard, addRank, boardRanks, emptyBoard, laneLabel, moveCard } from '.
 import type { Board, Lane } from './board';
 import { RankControls } from './RankControls';
 import { SavedBoards } from './SavedBoards';
+import { ShareBoard } from './ShareBoard';
 
 const cardFormat = 'application/x-oshinarabe-card';
 
@@ -15,6 +16,7 @@ export function TierBoard() {
   const [selected, setSelected] = useState<string>();
   const [dragging, setDragging] = useState<string>();
   const [notice, setNotice] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({});
   const imageUrls = useRef<string[]>([]);
 
@@ -149,11 +151,15 @@ export function TierBoard() {
       <header>
         <div className="workspace-heading">
           <h1>oshinarabe</h1>
-          {authenticated ? (
-            <button type="button" onClick={() => {
-              void logout().catch(() => setNotice('ログアウトできませんでした。'));
-            }}>ログアウト</button>
-          ) : <a href="/login">ログイン</a>}
+          <div className="workspace-heading-actions">
+            <button type="button" className="board-share" onClick={() => setShareOpen(true)}
+              disabled={!tiers.some((tier) => board.lanes[tier].length)}>共有する</button>
+            {authenticated ? (
+              <button type="button" onClick={() => {
+                void logout().catch(() => setNotice('ログアウトできませんでした。'));
+              }}>ログアウト</button>
+            ) : <a href="/login">ログイン</a>}
+          </div>
         </div>
         <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
         {authenticated && <RankControls activeRanks={board.customRanks ?? []} onAdd={addBoardRank} />}
@@ -179,6 +185,7 @@ export function TierBoard() {
         </aside>
         <div className="tier-board" role="region" aria-label="ティア表">{tiers.map(renderLane)}</div>
       </div>
+      {shareOpen && <ShareBoard board={board} images={images} onClose={() => setShareOpen(false)} />}
       {authenticated && <SavedBoards board={board} images={images} replaceBoard={replaceBoard} />}
       <p className="sr-only" role="status">{notice}</p>
     </main>
