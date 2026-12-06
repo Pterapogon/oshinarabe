@@ -3,5 +3,5 @@ services:
     environment:
       OSHINARABE_HTTPS_DIR: /run/oshinarabe-https
     volumes:
-      - ./.web-tls/oshinarabe.localhost.pem:/run/oshinarabe-https/cert.pem:ro
-      - ./.web-tls/oshinarabe.localhost-key.pem:/run/oshinarabe-https/key.pem:ro
+      - ./.web-tls/oshinarabe.jp.pem:/run/oshinarabe-https/cert.pem:ro
+      - ./.web-tls/oshinarabe.jp-key.pem:/run/oshinarabe-https/key.pem:ro

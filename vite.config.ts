@@ -10,7 +10,7 @@ export default defineConfig(({ mode, command }) => {
   return {
     plugins: [react(), accountApi(loadEnv(mode, process.cwd(), 'MYSQL_'))],
     server: command === 'serve' && certificateDir ? {
-      allowedHosts: ['oshinarabe.localhost'],
+      allowedHosts: ['oshinarabe.jp'],
       https: {
         cert: readFileSync(join(certificateDir, 'cert.pem')),
         key: readFileSync(join(certificateDir, 'key.pem')),

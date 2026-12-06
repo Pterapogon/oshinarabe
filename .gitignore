@@ -9,3 +9,4 @@ dist/
 .mysql-tls/
 .mysql-tls.*/
 .web-tls/
+.chrome-local/
