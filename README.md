@@ -22,19 +22,26 @@ docker compose up --build
 
 ブラウザで [http://127.0.0.1:5173](http://127.0.0.1:5173) を開きます。ポートを変更する場合は `OSHINARABE_PORT` を指定します。終了には `Ctrl+C` と `docker compose down` を使います。MySQLのデータは名前付きボリューム `mysql-data` に保持されます。
 
-### DockerでHTTPS起動
+### 手元のChromeで https://oshinarabe.jp/ を開く
 
-ブラウザが開発用証明書を信頼できるよう、`mkcert` はPC側で実行します。通常のDocker起動が動いている場合は、先に `docker compose down` で停止します。
+`mkcert` で開発用証明書を作ります。通常のDocker起動が動いている場合は、先に `docker compose down` で停止します。HTTPS起動にはPCのポート443が必要です。
 
 ```sh
 mkcert -install
 mkdir -p .web-tls
 chmod 700 .web-tls
-mkcert -cert-file .web-tls/oshinarabe.localhost.pem -key-file .web-tls/oshinarabe.localhost-key.pem oshinarabe.localhost
-chmod 644 .web-tls/oshinarabe.localhost-key.pem
-OSHINARABE_PORT=5443 docker compose -f compose.yaml -f compose.https.yaml up --build
+mkcert -cert-file .web-tls/oshinarabe.jp.pem -key-file .web-tls/oshinarabe.jp-key.pem oshinarabe.jp
+chmod 644 .web-tls/oshinarabe.jp-key.pem
+OSHINARABE_PORT=443 docker compose -f compose.yaml -f compose.https.yaml up --build
 ```
 
-ブラウザで [https://oshinarabe.localhost:5443](https://oshinarabe.localhost:5443) を開きます。ポート5443が使用中なら、`OSHINARABE_PORT` とURLのポートを揃えて変更します。
+macOSでは、別のターミナルでリポジトリのルートに移動し、次を実行します。開発用のChromeで [https://oshinarabe.jp/](https://oshinarabe.jp/) が開き、このChromeだけが `oshinarabe.jp` を手元のDockerに向けます。
 
-以前の手順で `hosts` に `127.0.0.1 oshinarabe.jp` を追加していた場合は、その行を削除できます。終了するには `Ctrl+C` を押してから `docker compose -f compose.yaml -f compose.https.yaml down` を実行します。
+```sh
+open -na "Google Chrome" --args \
+  --user-data-dir="$PWD/.chrome-local" \
+  '--host-resolver-rules=MAP oshinarabe.jp 127.0.0.1' \
+  'https://oshinarabe.jp/'
+```
+
+終了するには `Ctrl+C` を押してから `docker compose -f compose.yaml -f compose.https.yaml down` を実行します。
