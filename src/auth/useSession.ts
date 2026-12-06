@@ -19,7 +19,7 @@ export function useSession() {
       body: '{}',
     });
     if (!response.ok) throw new Error('Logout failed');
-    setAuthenticated(false);
+    window.location.replace('/');
   }
 
   return { authenticated, logout };
