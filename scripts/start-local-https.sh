@@ -40,19 +40,41 @@ fi
 chmod 644 "$key"
 
 export OSHINARABE_PORT="${OSHINARABE_PORT:-5443}"
+
+compose() {
+  docker compose -f compose.yaml -f compose.https.yaml "$@"
+}
+
+show_web_status() {
+  compose ps -a web >&2 || true
+  compose logs --tail=20 web >&2 || true
+}
+
 printf '%s\n' 'Dockerでアプリを起動しています…'
-if ! docker compose -f compose.yaml -f compose.https.yaml up -d --build --wait; then
-  printf '%s\n' 'Dockerの起動に失敗しました。上のエラーを確認してください。' >&2
+if ! compose up -d --build --wait; then
+  printf '%s\n' 'Dockerの起動に失敗しました。' >&2
+  show_web_status
   exit 1
 fi
 
+check_https() {
+  curl --noproxy '*' --fail --silent --show-error --max-time 3 \
+    --cacert "$ca_cert" \
+    --connect-to "oshinarabe.jp:443:127.0.0.1:$OSHINARABE_PORT" https://oshinarabe.jp/ >/dev/null
+}
+
 printf '%s\n' 'https://oshinarabe.jp/ の接続を確認しています…'
-if ! curl --noproxy '*' --fail --silent --show-error --max-time 5 \
-  --retry 8 --retry-connrefused --cacert "$ca_cert" \
-  --connect-to "oshinarabe.jp:443:127.0.0.1:$OSHINARABE_PORT" https://oshinarabe.jp/api/session >/dev/null; then
-  printf '%s\n' 'ローカルのHTTPS接続に失敗しました。上のcurlエラーを確認してください。' >&2
-  exit 1
-fi
+attempt=1
+while ! connection_error=$(check_https 2>&1); do
+  web_running=$(compose ps --status running --quiet web 2>/dev/null || true)
+  if [ -z "$web_running" ] || [ "$attempt" -ge 10 ]; then
+    printf 'ローカルのHTTPS接続に失敗しました。\n%s\n' "$connection_error" >&2
+    show_web_status
+    exit 1
+  fi
+  attempt=$((attempt + 1))
+  sleep 1
+done
 
 mkdir -p .chrome-local
 nohup "$chrome" --no-first-run --user-data-dir="$PWD/.chrome-local/https-$OSHINARABE_PORT" \
