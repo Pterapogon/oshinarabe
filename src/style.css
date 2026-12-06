@@ -107,3 +107,15 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
 .saved-boards li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; }
 .saved-boards li span { overflow-wrap: anywhere; }
 .saved-boards [role="status"]:empty { display: none; }
+
+.rank-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.rank-controls h2 { margin: 0 .25rem 0 0; font-size: 1rem; }
+.rank-controls form, .rank-presets { display: flex; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+.rank-controls input, .rank-controls button { min-height: 2.75rem; padding: .4rem .65rem; border: 1px solid #a9ad9e; border-radius: .5rem; background: #fffefa; color: #272821; }
+.rank-controls input { width: min(11rem, 100%); }
+.rank-controls button:disabled { opacity: .55; }
+.rank-controls [role="alert"] { flex-basis: 100%; margin: 0; color: #8d2c28; }
+[data-lane^="rank:"] .lane-label { font-size: .9rem; overflow-wrap: anywhere; }
+[data-lane="rank:SSS"] { --lane-color: #efa0b9; }
+[data-lane="rank:SS"] { --lane-color: #f1a69b; }
+[data-lane="rank:D"] { --lane-color: #b7d5df; }
