@@ -1,12 +1,20 @@
+import { randomUUID } from 'node:crypto';
 import type { Connect, Plugin } from 'vite';
-import { accountRoutes, createAccountSchema } from './accounts';
+import { createAccountService } from './accounts/application';
+import { createAccountSecrets } from './accounts/crypto';
+import { accountRoutes } from './accounts/http';
+import { createAccountSchema, mysqlAccounts } from './accounts/mysql';
+import { createSavedBoardService } from './boards/application';
+import { savedBoardRoutes } from './boards/http';
+import { createSavedBoardSchema, mysqlSavedBoards } from './boards/mysql';
 import { openDatabase } from './database';
 import { RequestError, respond } from './http';
 
 export function accountApi(env: Record<string, string>): Plugin {
   function install(server: { middlewares: Connect.Server; httpServer: { once: (event: 'close', listener: () => void) => unknown } | null }) {
     const db = openDatabase(env);
-    const accounts = accountRoutes(db);
+    const accounts = accountRoutes(createAccountService(mysqlAccounts(db), createAccountSecrets()));
+    const boards = savedBoardRoutes(createSavedBoardService(mysqlSavedBoards(db), randomUUID));
     let schema: Promise<void> | undefined;
     server.httpServer?.once('close', () => { void db.end(); });
 
@@ -18,12 +26,18 @@ export function accountApi(env: Record<string, string>): Plugin {
         return respond(response, 403, { error: 'request_failed' });
       }
       async function handle(path: string) {
-        schema ??= createAccountSchema(db).catch((error: unknown) => {
+        schema ??= createAccountSchema(db).then(() => createSavedBoardSchema(db)).catch((error: unknown) => {
           schema = undefined;
           throw error;
         });
         await schema;
-        await accounts.handle(request, response, path);
+        if (path === '/api/boards' || path.startsWith('/api/boards/')) {
+          const id = await accounts.accountId(request);
+          if (!id) throw new RequestError(401);
+          await boards(request, response, path, id);
+        } else {
+          await accounts.handle(request, response, path);
+        }
       }
       void handle(route).catch((error: unknown) => {
         respond(response, error instanceof RequestError ? error.status : 500, { error: 'request_failed' });
