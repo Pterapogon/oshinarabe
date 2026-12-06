@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
 import { useSession } from '../auth/useSession';
-import { addCard, emptyBoard, moveCard, tiers } from './board';
+import { addCard, addRank, boardRanks, emptyBoard, laneLabel, moveCard } from './board';
 import type { Board, Lane } from './board';
+import { RankControls } from './RankControls';
 import { SavedBoards } from './SavedBoards';
 
 const cardFormat = 'application/x-oshinarabe-card';
@@ -55,13 +56,21 @@ export function TierBoard() {
     setNotice(`画像を${cards.length}枚追加しました。`);
   }
 
+  function addBoardRank(name: string) {
+    const next = addRank(board, name);
+    if (next === board) return false;
+    setBoard(next);
+    setNotice('ランクを追加しました。');
+    return true;
+  }
+
   function move(id: string, lane: Lane, before?: string) {
     const card = board.cards[id];
     if (!card || !Object.hasOwn(board.cards, id) || id === before) return;
 
     setBoard((current) => moveCard(current, id, lane, before));
     setSelected(undefined);
-    setNotice(`${card.label}を${lane === 'pool' ? '候補' : lane + '段'}に移動しました。`);
+    setNotice(`${card.label}を${lane === 'pool' ? '候補' : laneLabel(lane) + '段'}に移動しました。`);
   }
 
   function allowDrop(event: DragEvent) {
@@ -80,7 +89,7 @@ export function TierBoard() {
   }
 
   function renderLane(lane: Lane) {
-    const name = lane === 'pool' ? '候補' : lane;
+    const name = laneLabel(lane);
     const accessibleName = lane === 'pool' ? name : `${name}段`;
     return (
       <section
@@ -133,6 +142,8 @@ export function TierBoard() {
     );
   }
 
+  const tiers = boardRanks(board);
+
   return (
     <main className="workspace" onKeyDown={(event) => event.key === 'Escape' && setSelected(undefined)}>
       <header>
@@ -145,6 +156,7 @@ export function TierBoard() {
           ) : <a href="/login">ログイン</a>}
         </div>
         <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
+        {authenticated && <RankControls activeRanks={board.customRanks ?? []} onAdd={addBoardRank} />}
       </header>
       <div className="editor-layout">
         <aside className="pool" aria-labelledby="pool-heading">

@@ -56,7 +56,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
       ]));
       const data = await requestSavedBoards<Summary & { boards: Summary[] }>(current ? '/' + current : '', {
         method: current ? 'PUT' : 'POST',
-        body: { title, board: { cards, lanes: board.lanes } },
+        body: { title, board: { ...board, cards } },
       });
       setCurrent(data.id);
       setTitle(data.title);
