@@ -8,3 +8,4 @@ dist/
 *.sqlite*
 .mysql-tls/
 .mysql-tls.*/
+.web-tls/
