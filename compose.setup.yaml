@@ -1,0 +1,10 @@
+services:
+  mysql-setup:
+    build:
+      context: ./scripts
+      dockerfile: mysql-setup.Dockerfile
+    user: "${OSHINARABE_UID:?Set OSHINARABE_UID}:${OSHINARABE_GID:?Set OSHINARABE_GID}"
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    command: ["sh", "scripts/mysql-dev-setup.sh"]

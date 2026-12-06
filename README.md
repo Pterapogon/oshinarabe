@@ -4,10 +4,14 @@
 
 ## 環境構築
 
-Docker、Docker Compose v2、OpenSSLが必要です。リポジトリのルートで次を実行すると、MySQLの開発用パスワードとTLS証明書が生成されます。既存の `.env` を使う場合は、`MYSQL_PASSWORD` と `MYSQL_ROOT_PASSWORD` を設定してください。
+DockerとDocker Compose v2が必要です。アプリとMySQLはコンテナで起動します。依存パッケージのインストールもDockerのビルド内で行います。
+
+### 初回セットアップ
+
+リポジトリのルートで実行します。セットアップ用のコンテナがMySQLの開発用パスワードとTLS証明書を生成します。既存の `.env` と証明書は再利用されます。
 
 ```sh
-sh scripts/mysql-dev-setup.sh
+OSHINARABE_UID="$(id -u)" OSHINARABE_GID="$(id -g)" docker compose -f compose.setup.yaml run --build --rm mysql-setup
 ```
 
 ### Dockerで起動
@@ -18,21 +22,9 @@ docker compose up --build
 
 ブラウザで [http://127.0.0.1:5173](http://127.0.0.1:5173) を開きます。ポートを変更する場合は `OSHINARABE_PORT` を指定します。終了には `Ctrl+C` と `docker compose down` を使います。MySQLのデータは名前付きボリューム `mysql-data` に保持されます。
 
-### Node.jsで起動
-
-Node.js 22.12以降の22系、またはNode.js 24以降とnpmが必要です。MySQLだけをDockerで起動し、アプリは手元のNode.jsで実行します。
-
-```sh
-docker compose up -d --wait db
-npm ci
-npm run dev
-```
-
-ターミナルに表示されたURLをブラウザで開きます。アプリは既定で `127.0.0.1:3307` のMySQLに接続します。MySQLの公開ポートが使用中なら、`.env` で `MYSQL_PORT` を変更します。
-
 ### DockerでHTTPS起動
 
-`mkcert` を使って開発用の証明書を作ります。通常のDocker起動が動いている場合は、先に `docker compose down` で停止します。
+ブラウザが開発用証明書を信頼できるよう、`mkcert` はPC側で実行します。通常のDocker起動が動いている場合は、先に `docker compose down` で停止します。
 
 ```sh
 mkcert -install
