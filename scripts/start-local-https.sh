@@ -13,20 +13,31 @@ if ! command -v mkcert >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ ! -s .env ] || [ ! -s .mysql-tls/server-cert.pem ] || [ ! -s .mysql-tls/server-key.pem ]; then
-  printf '%s\n' 'READMEの「初回セットアップ」でMySQLの設定ファイルを作成してください。' >&2
-  exit 1
-fi
+for path in .env .mysql-tls/server-cert.pem .mysql-tls/server-key.pem; do
+  if [ ! -f "$path" ] || [ ! -s "$path" ]; then
+    printf 'MySQLの設定ファイル %s を読み込めません。READMEの「初回セットアップ」を確認してください。\n' "$path" >&2
+    exit 1
+  fi
+done
 
 printf '%s\n' '開発用証明書を確認しています…'
 mkcert -install
 ca_cert="$(mkcert -CAROOT)/rootCA.pem"
 mkdir -p .web-tls
 chmod 700 .web-tls
-if [ ! -s .web-tls/oshinarabe.jp.pem ] || [ ! -s .web-tls/oshinarabe.jp-key.pem ]; then
-  mkcert -cert-file .web-tls/oshinarabe.jp.pem -key-file .web-tls/oshinarabe.jp-key.pem oshinarabe.jp
+cert=.web-tls/oshinarabe.jp.pem
+key=.web-tls/oshinarabe.jp-key.pem
+for path in "$cert" "$key"; do
+  # Older Compose bind mounts could create an empty directory at a missing file path.
+  if [ -d "$path" ] && ! rmdir "$path" 2>/dev/null; then
+    printf '証明書ファイルの場所 %s にフォルダがあります。内容を確認して移動してください。\n' "$path" >&2
+    exit 1
+  fi
+done
+if [ ! -f "$cert" ] || [ ! -s "$cert" ] || [ ! -f "$key" ] || [ ! -s "$key" ]; then
+  mkcert -cert-file "$cert" -key-file "$key" oshinarabe.jp
 fi
-chmod 644 .web-tls/oshinarabe.jp-key.pem
+chmod 644 "$key"
 
 export OSHINARABE_PORT="${OSHINARABE_PORT:-5443}"
 printf '%s\n' 'Dockerでアプリを起動しています…'
