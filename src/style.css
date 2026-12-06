@@ -14,9 +14,14 @@ button:focus-visible, input:focus-visible, .image-picker:focus-within {
   outline-offset: 3px;
 }
 
-.workspace { max-width: 68rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); }
+.workspace { max-width: 78rem; margin: auto; padding: clamp(1rem, 4vw, 3.5rem); }
 h1 { margin: 0; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1; letter-spacing: -.055em; }
-header p { margin: 1rem 0 2rem; color: #55564d; }
+.workspace header p { margin: .75rem 0 1.5rem; color: #55564d; }
+.editor-layout { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.65fr); gap: 1rem; align-items: start; }
+.editor-layout > * { min-width: 0; }
+@media (max-width: 43rem) {
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+}
 .tier-board, .pool {
   background: #fffefa;
   border: 1px solid #d9d6cb;
@@ -38,7 +43,10 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
 [data-lane="A"] { --lane-color: #f3cb94; }
 [data-lane="B"] { --lane-color: #eadc9b; }
 [data-lane="C"] { --lane-color: #c3d7b4; }
-[data-lane="pool"] .lane-label { font-size: .85rem; }
+[data-lane="pool"] { display: flex; flex-direction: column; min-height: 5rem; }
+[data-lane="pool"] .lane-label { min-height: 2.75rem; font-size: .85rem; }
+[data-lane="pool"] .lane-label:disabled { display: none; }
+[data-lane="pool"] .lane-cards { padding: .75rem; }
 .lane-cards { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; padding: .5rem; }
 .empty { color: #65675c; font-size: .85rem; }
 .card {
@@ -56,9 +64,9 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
 .card[data-dragging="true"] { opacity: .45; }
 .card:has(img) { padding: .2rem; }
 .card img { display: block; width: 3.5rem; height: 3.5rem; object-fit: contain; }
-.pool { margin-top: 1rem; }
+.pool h2 { margin: 0; padding: .85rem .75rem 0; font-size: 1rem; }
 .controls { display: flex; flex-wrap: wrap; gap: .65rem; padding: .75rem; border-bottom: 1px solid #e2dfd4; }
-.controls form { display: flex; gap: .5rem; flex: 1; min-width: 0; }
+.controls form { display: flex; gap: .5rem; flex: 1 1 11rem; min-width: 0; }
 .controls input:not([type="file"]) {
   flex: 1;
   min-width: 0;
@@ -72,6 +80,7 @@ header p { margin: 1rem 0 2rem; color: #55564d; }
   align-items: center;
   border: 1px solid #306b55;
   border-radius: .5rem;
+  min-height: 2.75rem;
   padding: .5rem .75rem;
   background: #306b55;
   color: white;
