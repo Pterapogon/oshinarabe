@@ -15,7 +15,7 @@ git pull --ff-only origin main
 sh scripts/start-local-https.sh
 ```
 
-スクリプトがDockerのビルドと起動を行い、接続を確認してから専用のChromeで [https://oshinarabe.jp/](https://oshinarabe.jp/) を開きます。
+スクリプトがDockerのビルドと起動を行い、接続を確認してから専用のChromeで [https://oshinarabe.jp/](https://oshinarabe.jp/) を開きます。使い終わったら、[コンテナを停止する](#コンテナを停止する) のコマンドを実行します。
 
 Dockerは既定で5443番を使います。使用中なら、２行目を `OSHINARABE_PORT=5444 sh scripts/start-local-https.sh` に置き換えます。ブラウザで開くURLは同じです。
 
@@ -45,7 +45,9 @@ OSHINARABE_UID="$(id -u)" OSHINARABE_GID="$(id -g)" docker compose -f compose.se
 
 メールは開発用受信箱に届きます。リンクは30分間有効で、1回使用できます。ポート8025が使用中なら、起動時に `OSHINARABE_MAIL_PORT=8026 sh scripts/start-local-https.sh` のように指定し、受信箱もそのポートで開きます。
 
-### 停止
+### コンテナを停止する
+
+Chromeを閉じたあともDockerのコンテナは動き続けます。アプリ、MySQL、Mailpitをまとめて停止するには、リポジトリのルートで次を実行します。
 
 ```sh
 docker compose -f compose.yaml -f compose.https.yaml down
