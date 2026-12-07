@@ -11,6 +11,7 @@ services:
       MYSQL_USER: oshinarabe
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
       RESET_MAILPIT_URL: http://mailpit:8025
+      VITE_RESET_INBOX_URL: http://127.0.0.1:${OSHINARABE_MAIL_PORT:-8025}/
       RESET_ORIGIN: http://127.0.0.1:${OSHINARABE_PORT:-5173}
     depends_on:
       db:

@@ -25,6 +25,7 @@ export function PasswordResetScreen() {
     return () => window.removeEventListener('hashchange', updateToken);
   }, []);
 
+  const inboxUrl = import.meta.env.VITE_RESET_INBOX_URL;
   const login = <a href="/login">ログインへ戻る</a>;
 
   if (token !== null) {
@@ -62,7 +63,12 @@ export function PasswordResetScreen() {
       title="パスワード再設定"
       action="再設定メールを送る"
       unavailableMessage="現在、再設定メールは送信できません。"
-      links={login}
+      links={
+        <>
+          {login}
+          {inboxUrl && <a href={inboxUrl} target="_blank" rel="noopener noreferrer">開発用受信箱を開く</a>}
+        </>
+      }
       submitFields={async (fields) => {
         const response = await send('request', { email: String(fields.get('email') ?? '') });
         if (response.status === 400) return 'メールアドレスを確認してください。';
