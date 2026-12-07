@@ -184,7 +184,7 @@ export function TierBoard() {
           </div>
           {renderLane('pool')}
         </aside>
-        <div className="tier-board" role="region" aria-label="ティア表">{tiers.map(renderLane)}</div>
+        <div className="tier-board" role="region" aria-label="Tier表">{tiers.map(renderLane)}</div>
       </div>
       {shareOpen && <ShareBoard board={board} images={images} onClose={() => setShareOpen(false)} />}
       {authenticated && <SavedBoards board={board} images={images} replaceBoard={replaceBoard} />}
