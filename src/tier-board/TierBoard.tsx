@@ -6,6 +6,7 @@ import type { Board, Lane } from './board';
 import { RankControls } from './RankControls';
 import { SavedBoards } from './SavedBoards';
 import { ShareBoard } from './ShareBoard';
+import { BrandLogo } from '../BrandLogo';
 
 const cardFormat = 'application/x-oshinarabe-card';
 
@@ -150,7 +151,7 @@ export function TierBoard() {
     <main className="workspace" onKeyDown={(event) => event.key === 'Escape' && setSelected(undefined)}>
       <header>
         <div className="workspace-heading">
-          <h1>oshinarabe</h1>
+          <h1><BrandLogo /></h1>
           <div className="workspace-heading-actions">
             <button type="button" className="board-share" onClick={() => setShareOpen(true)}
               disabled={!tiers.some((tier) => board.lanes[tier].length)}>共有する</button>
