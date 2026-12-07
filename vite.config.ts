@@ -8,7 +8,7 @@ export default defineConfig(({ mode, command }) => {
   const certificateDir = process.env.OSHINARABE_HTTPS_DIR;
 
   return {
-    plugins: [react(), accountApi(loadEnv(mode, process.cwd(), 'MYSQL_'))],
+    plugins: [react(), accountApi(loadEnv(mode, process.cwd(), ['MYSQL_', 'RESET_']))],
     server: command === 'serve' && certificateDir ? {
       allowedHosts: ['oshinarabe.jp'],
       https: {

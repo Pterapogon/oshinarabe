@@ -1,4 +1,4 @@
-import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { Pool, PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import type { Account, AccountRepository } from './application';
 
 export async function createAccountSchema(db: Pool) {
@@ -19,6 +19,30 @@ export async function createAccountSchema(db: Pool) {
       FOREIGN KEY (account_id) REFERENCES accounts(id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `);
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS password_resets (
+      account_id VARCHAR(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+      token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin UNIQUE NOT NULL,
+      issued_at BIGINT NOT NULL,
+      expires_at BIGINT NOT NULL,
+      FOREIGN KEY (account_id) REFERENCES accounts(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+  `);
+}
+
+async function transaction<T>(db: Pool, run: (connection: PoolConnection) => Promise<T>): Promise<T> {
+  const connection = await db.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await run(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export function mysqlAccounts(db: Pool): AccountRepository {
@@ -47,12 +71,58 @@ export function mysqlAccounts(db: Pool): AccountRepository {
     async removeSession(tokenHash) {
       await db.execute('DELETE FROM sessions WHERE token_hash = ?', [tokenHash]);
     },
-    async issueSession(accountId, tokenHash, oldTokenHash, now, expiresAt) {
+    async issueSession(account, tokenHash, oldTokenHash, now, expiresAt) {
       await db.execute('DELETE FROM sessions WHERE expires_at <= ?', [now]);
-      await db.execute('DELETE FROM sessions WHERE token_hash = ?', [oldTokenHash]);
-      await db.execute('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)', [
-        tokenHash, accountId, expiresAt,
-      ]);
+      return transaction(db, async (connection) => {
+        const [rows] = await connection.execute<RowDataPacket[]>(
+          'SELECT id FROM accounts WHERE id = ? AND password_hash = ? FOR UPDATE', [account.id, account.hash],
+        );
+        if (!rows.length) return false;
+        await connection.execute('DELETE FROM sessions WHERE token_hash = ?', [oldTokenHash]);
+        await connection.execute('INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)', [
+          tokenHash, account.id, expiresAt,
+        ]);
+        return true;
+      });
+    },
+    async issueReset(accountId, tokenHash, now, expiresAt, allowBefore) {
+      return transaction(db, async (connection) => {
+        await connection.execute('SELECT id FROM accounts WHERE id = ? FOR UPDATE', [accountId]);
+        const [updated] = await connection.execute<ResultSetHeader>(
+          'UPDATE password_resets SET token_hash = ?, issued_at = ?, expires_at = ? WHERE account_id = ? AND issued_at <= ?',
+          [tokenHash, now, expiresAt, accountId, allowBefore],
+        );
+        if (updated.affectedRows > 0) return true;
+        const [inserted] = await connection.execute<ResultSetHeader>(
+          'INSERT IGNORE INTO password_resets (account_id, token_hash, issued_at, expires_at) VALUES (?, ?, ?, ?)',
+          [accountId, tokenHash, now, expiresAt],
+        );
+        return inserted.affectedRows > 0;
+      });
+    },
+    async cancelReset(accountId, tokenHash) {
+      await db.execute('DELETE FROM password_resets WHERE account_id = ? AND token_hash = ?', [accountId, tokenHash]);
+    },
+    async resetPassword(tokenHash, password, now) {
+      const [rows] = await db.execute<(RowDataPacket & { accountId: string })[]>(
+        'SELECT account_id AS accountId FROM password_resets WHERE token_hash = ? AND expires_at > ?',
+        [tokenHash, now],
+      );
+      const accountId = rows[0]?.accountId;
+      if (!accountId) return false;
+      return transaction(db, async (connection) => {
+        await connection.execute('SELECT id FROM accounts WHERE id = ? FOR UPDATE', [accountId]);
+        const [deleted] = await connection.execute<ResultSetHeader>(
+          'DELETE FROM password_resets WHERE account_id = ? AND token_hash = ? AND expires_at > ?',
+          [accountId, tokenHash, Date.now()],
+        );
+        if (!deleted.affectedRows) return false;
+        await connection.execute('UPDATE accounts SET salt = ?, password_hash = ? WHERE id = ?', [
+          password.salt, password.hash, accountId,
+        ]);
+        await connection.execute('DELETE FROM sessions WHERE account_id = ?', [accountId]);
+        return true;
+      });
     },
   };
 }

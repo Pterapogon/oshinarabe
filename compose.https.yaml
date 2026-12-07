@@ -1,6 +1,7 @@
 services:
   web:
     environment:
+      RESET_ORIGIN: https://oshinarabe.jp
       OSHINARABE_HTTPS_DIR: /run/oshinarabe-https
     volumes:
       - type: bind

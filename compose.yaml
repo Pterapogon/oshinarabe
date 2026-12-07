@@ -10,6 +10,8 @@ services:
       MYSQL_DATABASE: oshinarabe
       MYSQL_USER: oshinarabe
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      RESET_MAILPIT_URL: http://mailpit:8025
+      RESET_ORIGIN: http://127.0.0.1:${OSHINARABE_PORT:-5173}
     depends_on:
       db:
         condition: service_healthy
@@ -44,6 +46,13 @@ services:
       - ./.mysql-tls/server-cert.pem:/run/mysql/server-cert.pem:ro
       - ./.mysql-tls/server-key.pem:/run/mysql/server-key.pem:ro
       - mysql-data:/var/lib/mysql
+
+  mailpit:
+    image: axllent/mailpit:v1.28.0
+    ports:
+      - "127.0.0.1:${OSHINARABE_MAIL_PORT:-8025}:8025"
+    environment:
+      MP_MAX_MESSAGES: 50
 
 volumes:
   mysql-data:

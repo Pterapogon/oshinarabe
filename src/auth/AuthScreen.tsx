@@ -8,22 +8,29 @@ interface AuthScreenProps {
   children: ReactNode;
   links?: ReactNode;
   endpoint?: '/api/login' | '/api/signup';
+  submitFields?: (fields: FormData) => Promise<string>;
+  completedMessage?: string;
 }
 
-export function AuthScreen({ title, action, unavailableMessage, children, links, endpoint }: AuthScreenProps) {
+export function AuthScreen({ title, action, unavailableMessage, children, links, endpoint, submitFields, completedMessage }: AuthScreenProps) {
   const [notice, setNotice] = useState('');
 
   const [pending, setPending] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!endpoint) {
+    if (!endpoint && !submitFields) {
       setNotice(unavailableMessage);
       return;
     }
     const fields = new FormData(event.currentTarget);
     setPending(true);
     try {
+      if (submitFields) {
+        setNotice(await submitFields(fields));
+        return;
+      }
+      if (!endpoint) return;
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -48,11 +55,11 @@ export function AuthScreen({ title, action, unavailableMessage, children, links,
       <a className="auth-home" href="/">oshinarabe</a>
       <section className="auth-panel">
         <h1>{title}</h1>
-        <form method="post" onSubmit={submit} onInput={() => setNotice('')}>
+        {completedMessage ? <p role="status">{completedMessage}</p> : <form method="post" onSubmit={submit} onInput={() => setNotice('')}>
           {children}
           <button type="submit" disabled={pending}>{action}</button>
           <p role="status">{notice}</p>
-        </form>
+        </form>}
         {links && <nav aria-label="アカウント">{links}</nav>}
       </section>
     </main>
@@ -68,11 +75,15 @@ export function EmailField() {
   );
 }
 
-export function PasswordField({ autoComplete }: { autoComplete: 'current-password' | 'new-password' }) {
+export function PasswordField({ autoComplete, name = 'password', label = 'パスワード' }: {
+  autoComplete: 'current-password' | 'new-password';
+  name?: string;
+  label?: string;
+}) {
   return (
     <label>
-      パスワード
-      <input name="password" type="password" minLength={8} maxLength={128} autoComplete={autoComplete} required />
+      {label}
+      <input name={name} type="password" minLength={8} maxLength={128} autoComplete={autoComplete} required />
     </label>
   );
 }
