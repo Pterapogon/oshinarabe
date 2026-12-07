@@ -29,7 +29,10 @@ export interface AccountSecrets {
   verifyPassword(password: string, stored?: PasswordHash): Promise<boolean>;
 }
 
-export type SendResetEmail = (email: string, token: string) => Promise<void>;
+export interface ResetMailer {
+  available(): Promise<boolean>;
+  send(email: string, token: string): Promise<void>;
+}
 
 export class AccountError extends Error {
   constructor(readonly code: 'invalid_credentials' | 'login_failed' | 'email_in_use' | 'busy' | 'invalid_reset' | 'mail_unavailable') {
@@ -37,7 +40,7 @@ export class AccountError extends Error {
   }
 }
 
-export function createAccountService(repository: AccountRepository, secrets: AccountSecrets, sendResetEmail?: SendResetEmail) {
+export function createAccountService(repository: AccountRepository, secrets: AccountSecrets, resetMailer?: ResetMailer) {
   let hashesInProgress = 0;
 
   async function withHashSlot<T>(work: () => Promise<T>) {
@@ -89,9 +92,9 @@ export function createAccountService(repository: AccountRepository, secrets: Acc
       return repository.findSession(secrets.digestToken(token), Date.now());
     },
     async requestReset(input: unknown) {
-      if (!sendResetEmail) throw new AccountError('mail_unavailable');
       const email = readEmail((input as { email?: unknown } | null)?.email);
       if (!email) throw new AccountError('invalid_credentials');
+      if (!resetMailer || !await resetMailer.available()) throw new AccountError('mail_unavailable');
       const account = await repository.findByEmail(email);
       if (!account) return;
 
@@ -103,7 +106,7 @@ export function createAccountService(repository: AccountRepository, secrets: Acc
       )) return;
 
       try {
-        await sendResetEmail(email, token);
+        await resetMailer.send(email, token);
       } catch {
         await repository.cancelReset(account.id, tokenHash);
         console.error('Password reset email delivery failed.');
