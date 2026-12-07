@@ -1,12 +1,5 @@
+import logo from './brand/oshinarabe.svg';
+
 export function BrandLogo() {
-  return (
-    <span className="brand-logo">
-      <span className="brand-logo-symbol" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </span>
-      oshinarabe
-    </span>
-  );
+  return <img className="brand-logo" src={logo} alt="oshinarabe" />;
 }
