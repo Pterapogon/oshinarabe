@@ -15,7 +15,7 @@ fi
 
 for path in .env .mysql-tls/server-cert.pem .mysql-tls/server-key.pem; do
   if [ ! -f "$path" ] || [ ! -s "$path" ]; then
-    printf 'MySQLの設定ファイル %s を読み込めません。READMEの「初回セットアップ」を確認してください。\n' "$path" >&2
+    printf 'MySQLの設定ファイル %s を読み込めません。初めて起動する場合は make init を実行してください。\n' "$path" >&2
     exit 1
   fi
 done
