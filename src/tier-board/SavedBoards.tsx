@@ -102,7 +102,7 @@ export function SavedBoards({ board, images, replaceBoard }: SavedBoardsProps) {
 
   return (
     <section className="saved-boards" aria-labelledby="saved-boards-heading">
-      <h2 id="saved-boards-heading">マイTier表</h2>
+      <h2 id="saved-boards-heading">推しの記録</h2>
       <form onSubmit={save}>
         <label>
           表の名前
