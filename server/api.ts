@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Connect, Plugin } from 'vite';
 import { createAccountService } from './accounts/application';
 import { createAccountSecrets } from './accounts/crypto';
+import { mailpitPasswordReset } from './accounts/mailpit';
 import { accountRoutes } from './accounts/http';
 import { createAccountSchema, mysqlAccounts } from './accounts/mysql';
 import { createSavedBoardService } from './boards/application';
@@ -13,7 +14,7 @@ import { RequestError, respond } from './http';
 export function accountApi(env: Record<string, string>): Plugin {
   function install(server: { middlewares: Connect.Server; httpServer: { once: (event: 'close', listener: () => void) => unknown } | null }) {
     const db = openDatabase(env);
-    const accounts = accountRoutes(createAccountService(mysqlAccounts(db), createAccountSecrets()));
+    const accounts = accountRoutes(createAccountService(mysqlAccounts(db), createAccountSecrets(), mailpitPasswordReset(env)));
     const boards = savedBoardRoutes(createSavedBoardService(mysqlSavedBoards(db), randomUUID));
     let schema: Promise<void> | undefined;
     server.httpServer?.once('close', () => { void db.end(); });

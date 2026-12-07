@@ -24,6 +24,8 @@ const errorStatus = {
   login_failed: 401,
   email_in_use: 409,
   busy: 429,
+  invalid_reset: 400,
+  mail_unavailable: 503,
 } as const;
 
 export function accountRoutes(accounts: ReturnType<typeof createAccountService>) {
@@ -42,12 +44,21 @@ export function accountRoutes(accounts: ReturnType<typeof createAccountService>)
       return respond(response, 200, { authenticated: false });
     }
 
-    const signup = path === '/api/signup';
-    if (!signup && path !== '/api/login') throw new RequestError(404);
-
-    const input = await readJson(request);
-    const oldToken = sessionToken(request);
     try {
+      if (path === '/api/password-reset/request') {
+        await accounts.requestReset(await readJson(request));
+        return respond(response, 202, { accepted: true });
+      }
+      if (path === '/api/password-reset/complete') {
+        await accounts.completeReset(await readJson(request));
+        setCookie(request, response, '');
+        return respond(response, 200, { updated: true });
+      }
+
+      const signup = path === '/api/signup';
+      if (!signup && path !== '/api/login') throw new RequestError(404);
+      const input = await readJson(request);
+      const oldToken = sessionToken(request);
       const token = signup ? await accounts.signup(input, oldToken) : await accounts.login(input, oldToken);
       setCookie(request, response, token);
       respond(response, 200, { authenticated: true });
