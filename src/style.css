@@ -150,3 +150,19 @@ h1 { margin: 0; font-size: clamp(2.25rem, 7vw, 4rem); line-height: 1; letter-spa
 .share-caption { margin-bottom: .75rem; }
 .share-board p { margin: .75rem 0 0; font-size: .9rem; }
 .share-board p:empty { display: none; }
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: .38em;
+  color: #254d3e;
+  font-weight: 750;
+  letter-spacing: -.065em;
+  white-space: nowrap;
+}
+.brand-logo-symbol { display: grid; align-content: center; gap: .09em; width: 1.1em; height: 1em; }
+.brand-logo-symbol > span { height: .2em; border-radius: .06em; background: #f0ab98; }
+.brand-logo-symbol > span:nth-child(2) { width: 79%; background: #f3cb94; }
+.brand-logo-symbol > span:nth-child(3) { width: 57%; background: #c3d7b4; }
+.auth-home:has(.brand-logo) { font-size: 1.35rem; text-decoration: none; }
+.auth-home:has(.brand-logo):hover { text-decoration: underline; }

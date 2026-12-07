@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
+import { BrandLogo } from '../BrandLogo';
 
 interface AuthScreenProps {
   title: string;
@@ -56,7 +57,7 @@ export function AuthScreen({ title, action, unavailableMessage, children, links,
 
   return (
     <main className="auth-screen">
-      <a className="auth-home" href="/">oshinarabe</a>
+      <a className="auth-home" href="/"><BrandLogo /></a>
       <section className="auth-panel">
         <h1>{title}</h1>
         {completedMessage ? <p role="status">{completedMessage}</p> : <form method="post" onSubmit={submit} onInput={() => setNotice('')}>
