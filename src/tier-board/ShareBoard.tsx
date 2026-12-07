@@ -68,13 +68,13 @@ export function ShareBoard({ board, images, onClose }: ShareBoardProps) {
   return (
     <dialog className="share-board" ref={dialog} aria-labelledby="share-board-title" onClose={onClose}>
       <header>
-        <h2 id="share-board-title">ティア表を共有</h2>
+        <h2 id="share-board-title">Tier表を共有</h2>
         <form method="dialog"><button type="submit" autoFocus>閉じる</button></form>
       </header>
 
       {error ? <p role="alert">{error}</p> : image ? (
         <>
-          <img className="share-preview" src={image.url} alt="共有するティア表" />
+          <img className="share-preview" src={image.url} alt="共有するTier表" />
           <div className="share-caption">
             <span>{caption}</span>
             <button type="button" onClick={() => void copyCaption()}>ハッシュタグをコピー</button>
