@@ -40,9 +40,13 @@ export function AuthScreen({ title, action, unavailableMessage, children, links,
         window.location.assign('/');
         return;
       }
-      setNotice(response.status === 401 ? 'メールアドレスまたはパスワードが正しくありません。'
-        : response.status === 400 ? 'メールアドレスと8〜128文字のパスワードを入力してください。'
-        : unavailableMessage);
+      const message = {
+        400: 'メールアドレスと8〜128文字のパスワードを入力してください。',
+        401: 'メールアドレスまたはパスワードが正しくありません。',
+        409: 'このメールアドレスは登録済みです。ログイン画面から入るか、パスワードを再設定してください。',
+        429: 'リクエストが集中しています。少し待ってからもう一度お試しください。',
+      }[response.status];
+      setNotice(message ?? unavailableMessage);
     } catch {
       setNotice(unavailableMessage);
     } finally {
