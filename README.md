@@ -47,10 +47,10 @@ OSHINARABE_UID="$(id -u)" OSHINARABE_GID="$(id -g)" docker compose -f compose.se
 
 ### コンテナを停止する
 
-Chromeを閉じたあともDockerのコンテナは動き続けます。アプリ、MySQL、Mailpitをまとめて停止するには、リポジトリのルートで次を実行します。
+Chromeを閉じたあともDockerのコンテナは動き続けます。アプリ、MySQL、Mailpitをまとめて停止するには、リポジトリのルートで次を実行します（`make` が必要です）。
 
 ```sh
-docker compose -f compose.yaml -f compose.https.yaml down
+make stop
 ```
 
 MySQLのデータは名前付きボリューム `mysql-data` に保持されます。
