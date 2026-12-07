@@ -72,7 +72,10 @@ export function PasswordResetScreen() {
       submitFields={async (fields) => {
         const response = await send('request', { email: String(fields.get('email') ?? '') });
         if (response.status === 400) return 'メールアドレスを確認してください。';
-        if (!response.ok) throw new Error('Password reset unavailable');
+        if (response.status === 503 || response.status === 404) {
+          return '開発用受信箱に接続できません。起動スクリプトでDockerを起動し直してください。';
+        }
+        if (response.status !== 202) return '再設定の受付中にサーバーでエラーが発生しました。';
         return '登録済みのアドレスなら、開発用受信箱に再設定メールが届きます。';
       }}
     >
