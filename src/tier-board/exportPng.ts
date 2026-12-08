@@ -8,6 +8,7 @@ const footerHeight = 48;
 const rankWidth = 140;
 const cardWidth = 122;
 const cardHeight = 100;
+const noteHeight = 104;
 const gap = 12;
 const columns = Math.floor((width - margin * 2 - rankWidth - gap) / (cardWidth + gap));
 const colors: Record<string, string> = {
@@ -63,8 +64,17 @@ async function loadImage(url: string) {
 
 export async function exportBoardPng(board: Board, images: Readonly<Record<string, string>>): Promise<File> {
   const ranks = boardRanks(board);
-  const heights = ranks.map((rank) => Math.max(1, Math.ceil(board.lanes[rank].length / columns)) * (cardHeight + gap) + gap);
-  const height = headingHeight + heights.reduce((total, row) => total + row + gap, 0) + footerHeight;
+  const note = board.note;
+  const rows = ranks.map((rank) => {
+    const cards = board.lanes[rank];
+    const noteRow = note ? Math.floor(cards.indexOf(note.cardId) / columns) : -1;
+    return {
+      noteRow,
+      height: Math.max(1, Math.ceil(cards.length / columns)) * (cardHeight + gap) + gap
+        + (noteRow >= 0 ? noteHeight + gap : 0),
+    };
+  });
+  const height = headingHeight + rows.reduce((total, row) => total + row.height + gap, 0) + footerHeight;
   if (height > 8000) throw new Error('表が大きすぎて、1枚の画像にできません。段やカードを減らしてください。');
 
   const canvas = document.createElement('canvas');
@@ -89,7 +99,7 @@ export async function exportBoardPng(board: Board, images: Readonly<Record<strin
   let y = headingHeight;
   ranks.forEach((rank, rankIndex) => {
     const label = laneLabel(rank);
-    const rowHeight = heights[rankIndex];
+    const { height: rowHeight, noteRow } = rows[rankIndex];
     ctx.fillStyle = '#fffefa';
     ctx.fillRect(margin, y, width - margin * 2, rowHeight);
     ctx.fillStyle = Object.hasOwn(colors, label) ? colors[label] : '#e7e7dd';
@@ -99,7 +109,9 @@ export async function exportBoardPng(board: Board, images: Readonly<Record<strin
 
     board.lanes[rank].forEach((id, index) => {
       const x = margin + rankWidth + gap + (index % columns) * (cardWidth + gap);
-      const top = y + gap + Math.floor(index / columns) * (cardHeight + gap);
+      const cardRow = Math.floor(index / columns);
+      const top = y + gap + cardRow * (cardHeight + gap)
+        + (noteRow >= 0 && cardRow > noteRow ? noteHeight + gap : 0);
       ctx.fillStyle = '#edf0e7';
       ctx.fillRect(x, top, cardWidth, cardHeight);
       const image = decoded.get(id);
@@ -114,6 +126,19 @@ export async function exportBoardPng(board: Board, images: Readonly<Record<strin
           ctx, images[id] ? '画像カード' : board.cards[id].label,
           x + cardWidth / 2, top + cardHeight / 2, cardWidth - 16, cardHeight - 12, 17,
         );
+      }
+      if (note?.cardId === id) {
+        const noteTop = top + cardHeight + gap;
+        ctx.fillStyle = '#e1eee5';
+        ctx.beginPath();
+        ctx.moveTo(x + 14, noteTop + 2);
+        ctx.lineTo(x + 20, noteTop - 6);
+        ctx.lineTo(x + 26, noteTop + 2);
+        ctx.closePath();
+        ctx.roundRect(x, noteTop, cardWidth, noteHeight, 8);
+        ctx.fill();
+        ctx.fillStyle = '#254d3e';
+        writeLabel(ctx, note.text, x + cardWidth / 2, noteTop + noteHeight / 2, cardWidth - 14, noteHeight - 14, 15);
       }
     });
     y += rowHeight + gap;

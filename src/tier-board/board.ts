@@ -46,10 +46,18 @@ interface Card {
   label: string;
 }
 
+export const cardNoteLimit = 48;
+
+interface CardNote {
+  cardId: string;
+  text: string;
+}
+
 export interface Board {
   cards: Record<string, Card>;
   lanes: Record<Lane, string[]>;
   customRanks?: string[];
+  note?: CardNote;
 }
 
 export const emptyBoard: Board = {
@@ -77,6 +85,15 @@ export function moveCard(board: Board, id: string, lane: Lane, before?: string):
   const index = before === undefined ? -1 : target.indexOf(before);
   target.splice(index === -1 ? target.length : index, 0, id);
   return { ...board, lanes };
+}
+
+export function setCardNote(board: Board, cardId: string, value: string): Board {
+  const text = value.trim();
+  if (!Object.hasOwn(board.cards, cardId) || text.length > cardNoteLimit || /[\u0000-\u001f\u007f]/.test(text)) return board;
+  if (text) return { ...board, note: { cardId, text } };
+  if (board.note?.cardId !== cardId) return board;
+  const { note: _removed, ...remaining } = board;
+  return remaining;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -121,7 +138,12 @@ export function readBoard(input: unknown): Board | undefined {
   }
 
   if (seen.size !== Object.keys(cards).length) return;
-  return { ...structure, cards, lanes };
+  const board = { ...structure, cards, lanes };
+  if (input.note === undefined) return board;
+  if (!isRecord(input.note) || typeof input.note.cardId !== 'string'
+    || typeof input.note.text !== 'string' || !input.note.text.trim()) return;
+  const withNote = setCardNote(board, input.note.cardId, input.note.text);
+  return withNote === board ? undefined : withNote;
 }
 
 export const savedBoardLimit = 10;
