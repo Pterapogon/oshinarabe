@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DragEvent, FormEvent } from 'react';
 import { useSession } from '../auth/useSession';
-import { addCard, addRank, boardRanks, emptyBoard, laneLabel, moveCard } from './board';
+import { addCard, addRank, boardRanks, emptyBoard, laneLabel, moveCard, setCardNote } from './board';
 import type { Board, Lane } from './board';
+import { CardNoteEditor } from './CardNoteEditor';
 import { RankControls } from './RankControls';
 import { SavedBoards } from './SavedBoards';
 import { ShareBoard } from './ShareBoard';
@@ -18,12 +19,14 @@ export function TierBoard() {
   const [dragging, setDragging] = useState<string>();
   const [notice, setNotice] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
+  const [noteCardId, setNoteCardId] = useState<string>();
   const [images, setImages] = useState<Record<string, string>>({});
   const imageUrls = useRef<string[]>([]);
 
   useEffect(() => () => imageUrls.current.splice(0).forEach((url) => URL.revokeObjectURL(url)), []);
 
   function replaceBoard(next: Board) {
+    setNoteCardId(undefined);
     imageUrls.current.splice(0).forEach((url) => URL.revokeObjectURL(url));
     setImages({});
     setSelected(undefined);
@@ -116,27 +119,36 @@ export function TierBoard() {
           {board.lanes[lane].map((id) => {
             const card = board.cards[id];
             return (
-              <button
-                type="button"
-                key={id}
-                className="card"
-                draggable
-                aria-pressed={selected === id}
-                data-dragging={dragging === id}
-                onClick={() => {
-                  if (selected && selected !== id) move(selected, lane, id);
-                  else setSelected(selected === id ? undefined : id);
-                }}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData(cardFormat, id);
-                  event.dataTransfer.effectAllowed = 'move';
-                  setDragging(id);
-                }}
-                onDragEnd={() => setDragging(undefined)}
-                onDrop={(event) => drop(event, lane, id)}
-              >
-                {images[id] ? <img src={images[id]} alt={card.label} draggable={false} /> : card.label}
-              </button>
+              <div className="tier-card" key={id}>
+                <button
+                  type="button"
+                  className="card"
+                  draggable
+                  aria-describedby={board.note?.cardId === id ? "tier-card-note" : undefined}
+                  aria-pressed={selected === id}
+                  data-dragging={dragging === id}
+                  onClick={() => {
+                    if (selected && selected !== id) move(selected, lane, id);
+                    else setSelected(selected === id ? undefined : id);
+                  }}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData(cardFormat, id);
+                    event.dataTransfer.effectAllowed = 'move';
+                    setDragging(id);
+                  }}
+                  onDragEnd={() => setDragging(undefined)}
+                  onDrop={(event) => drop(event, lane, id)}
+                >
+                  {images[id] ? <img src={images[id]} alt={card.label} draggable={false} /> : card.label}
+                </button>
+                {board.note?.cardId === id && <p id="tier-card-note" className="card-note">{board.note.text}</p>}
+                {selected === id && (
+                  <button className="card-note-action" type="button" onClick={() => setNoteCardId(id)}>
+                    {board.note?.cardId === id ? 'ひとことを編集' : 'ひとことを添える'}
+                    <span className="sr-only">（{card.label}）</span>
+                  </button>
+                )}
+              </div>
             );
           })}
           {board.lanes[lane].length === 0 && <span className="empty">{lane === 'pool' ? 'ここに候補が並びます' : 'カードをここへ'}</span>}
@@ -162,7 +174,7 @@ export function TierBoard() {
             ) : <a href="/login">ログイン</a>}
           </div>
         </div>
-        <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。</p>
+        <p>カードをドラッグ、またはカードを選んで移動先の段を押してください。カードを選ぶと、ひとことも添えられます。</p>
         {authenticated && <RankControls activeRanks={board.customRanks ?? []} onAdd={addBoardRank} />}
       </header>
       <div className="editor-layout">
@@ -186,6 +198,19 @@ export function TierBoard() {
         </aside>
         <div className="tier-board" role="region" aria-label="Tier表">{tiers.map(renderLane)}</div>
       </div>
+      {noteCardId && board.cards[noteCardId] && (
+        <CardNoteEditor
+          label={board.cards[noteCardId].label}
+          note={board.note?.cardId === noteCardId ? board.note.text : ''}
+          replacesNote={Boolean(board.note && board.note.cardId !== noteCardId)}
+          save={(text) => {
+            setBoard((current) => setCardNote(current, noteCardId, text));
+            setNoteCardId(undefined);
+            setNotice(text ? 'ひとことを添えました。' : 'ひとことを削除しました。');
+          }}
+          close={() => setNoteCardId(undefined)}
+        />
+      )}
       {shareOpen && <ShareBoard board={board} images={images} onClose={() => setShareOpen(false)} />}
       {authenticated && <SavedBoards board={board} images={images} replaceBoard={replaceBoard} />}
       <p className="sr-only" role="status">{notice}</p>
